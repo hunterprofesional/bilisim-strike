@@ -938,9 +938,9 @@ window.__tok=d.tok;admin=true;P={...P,n:'admin',lv:999,b:4};$('ap').value='';e.t
 /* ---- sohbet + gag/slay ---- */
 const gagged=new Set();let muted=false;
 const cl=document.createElement('div');cl.style.cssText='position:fixed;left:16px;bottom:140px;max-width:380px;font:700 18px sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:6;white-space:pre-line';document.body.appendChild(cl);
-const ci=document.createElement('input');ci.maxLength=80;ci.placeholder='Mesaj (Enter gönder, Esc iptal)';ci.style.cssText='position:fixed;left:16px;bottom:100px;width:360px;z-index:7;display:none';document.body.appendChild(ci);
+const ci=document.createElement('input');ci.maxLength=80;ci.placeholder='Mesaj yaz, Enter ile gönder';ci.style.cssText='position:fixed;left:16px;bottom:100px;width:360px;z-index:7;display:none';document.body.appendChild(ci);
 const lines=[];let ct;function addChat(n,m){lines.push(n+': '+m);while(lines.length>6)lines.shift();cl.textContent=lines.join('\n');clearTimeout(ct);ct=setTimeout(()=>{lines.length=0;cl.textContent=''},12000)}
-const closeChat=()=>{ci.style.display='none';ci.blur();typeof setPause=='function'&&setPause(false)};
+const closeChat=()=>{ci.value='';ci.style.display='none';ci.blur()};
 ci.onkeydown=e=>{e.stopPropagation();if(e.key=='Escape')closeChat();else if(e.key=='Enter'){const m=ci.value.trim();ci.value='';if(m){if(muted)say('Susturuldun, yazamazsın',2);else{NET.send({t:'chat',n:P.n,m});addChat(P.n,m)}}closeChat()}};
 const oN=window.netMsg;window.netMsg=function(s){let o;try{o=JSON.parse(s)}catch(e){return oN(s)}
 if(o&&o.t=='adm'){if(admin)return;window.vTok(o.tok).then(ok=>{if(!ok)return;if(o.c=='slay'&&o.to==NET.id)hurt(1e6);else if(o.c=='gag'||o.c=='ungag'){const g=o.c=='gag';g?gagged.add(o.to):gagged.delete(o.to);if(o.to==NET.id){muted=g;say(g?'Admin seni susturdu':'Susturman kaldırıldı',3)}}});return}
@@ -965,7 +965,7 @@ const toggleAM=()=>{if(am.style.display=='block'){am.style.display='none';typeof
 addEventListener('keydown',e=>{const tg=(e.target&&e.target.tagName)||'';if(tg=='INPUT'||tg=='SELECT'||!run)return;
 if(admin&&e.code=='Space'&&e.ctrlKey){e.preventDefault();e.stopImmediatePropagation();window.__fly=!window.__fly;S.vy=0;say('Uçuş '+(window.__fly?'açık (Space yukarı, C aşağı)':'kapalı'),3)}
 else if(admin&&e.code=='KeyM'&&!e.ctrlKey&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();toggleAM()}
-else if(e.code=='Enter'&&NET.on&&am.style.display!='block'&&ci.style.display=='none'){e.preventDefault();e.stopImmediatePropagation();document.exitPointerLock();ci.style.display='block';ci.focus()}},true);
+else if(e.code=='KeyY'&&!e.ctrlKey&&!e.repeat&&NET.on&&am.style.display!='block'&&ci.style.display=='none'){e.preventDefault();e.stopImmediatePropagation();ci.style.display='block';ci.focus()}},true);
 /* ---- sunucu tarayıcısı (oda listesi) ---- */
 const RID='sonhat-lobby-r4',rooms=new Map();let reg=null,rp=null;
 function claim(){if(reg)return;const p=reg=new Peer(RID);
