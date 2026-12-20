@@ -935,16 +935,9 @@ try{const r=await fetch('/api/admin',{method:'POST',headers:{'content-type':'app
 relLock();const ok=await new Promise(res=>{let done=0;const f=v=>{if(!done){done=1;res(v)}};const p=new Peer(d.lock);p.on('open',()=>{lockP=p;f(true)});p.on('error',()=>{try{p.destroy()}catch(x){}f(false)});setTimeout(()=>f(false),8000)});
 if(!ok){e.textContent='Şu an başka bir admin var.';return}
 window.__tok=d.tok;admin=true;P={...P,n:'admin',lv:999,b:4};$('ap').value='';e.textContent='';run?adminUI():ui();window.admOn&&admOn()};
-/* ---- sohbet + gag/slay ---- */
-const gagged=new Set();let muted=false;
-const cl=document.createElement('div');cl.style.cssText='position:fixed;left:16px;bottom:140px;max-width:380px;font:700 18px sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:6;white-space:pre-line';document.body.appendChild(cl);
-const ci=document.createElement('input');ci.maxLength=80;ci.placeholder='Mesaj yaz, Enter ile gönder';ci.style.cssText='position:fixed;left:16px;bottom:100px;width:360px;z-index:7;display:none';document.body.appendChild(ci);
-const lines=[];let ct;function addChat(n,m){lines.push(n+': '+m);while(lines.length>6)lines.shift();cl.textContent=lines.join('\n');clearTimeout(ct);ct=setTimeout(()=>{lines.length=0;cl.textContent=''},12000)}
-const closeChat=()=>{ci.value='';ci.style.display='none';ci.blur()};
-ci.onkeydown=e=>{e.stopPropagation();if(e.key=='Escape')closeChat();else if(e.key=='Enter'){const m=ci.value.trim();ci.value='';if(m){if(muted)say('Susturuldun, yazamazsın',2);else{NET.send({t:'chat',n:P.n,m});addChat(P.n,m)}}closeChat()}};
+/* ---- admin komutları (slay) ---- */
 const oN=window.netMsg;window.netMsg=function(s){let o;try{o=JSON.parse(s)}catch(e){return oN(s)}
-if(o&&o.t=='adm'){if(admin)return;window.vTok(o.tok).then(ok=>{if(!ok)return;if(o.c=='slay'&&o.to==NET.id)hurt(1e6);else if(o.c=='gag'||o.c=='ungag'){const g=o.c=='gag';g?gagged.add(o.to):gagged.delete(o.to);if(o.to==NET.id){muted=g;say(g?'Admin seni susturdu':'Susturman kaldırıldı',3)}}});return}
-if(o&&o.t=='chat'){if(!gagged.has(o.id)&&typeof o.m=='string')addChat(String(o.n).slice(0,20),o.m.slice(0,80));return}
+if(o&&o.t=='adm'){if(admin)return;window.vTok(o.tok).then(ok=>{if(ok&&o.c=='slay'&&o.to==NET.id)hurt(1e6)});return}
 return oN(s)};
 /* ---- admin menüsü (M) ---- */
 const addBan=n=>{const b=$('bans');if(!b)return;const l=b.value.split(',').map(x=>x.trim().toLowerCase());if(!l.includes(n.toLowerCase())){b.value=(b.value?b.value+', ':'')+n;put('sh_bans',b.value)}};
@@ -957,15 +950,14 @@ function drawAM(){am.textContent='';const c=document.createElement('div');c.clas
 const cb=mk('✕',()=>{am.style.display='none';typeof setPause=='function'&&setPause(false)});cb.className='close';
 const hp=document.createElement('label');hp.textContent='Can ';const sl=document.createElement('input');sl.type='range';sl.min=1;sl.max=5000;sl.value=AD.hp;const hv=document.createElement('b');hv.textContent=AD.hp;sl.oninput=()=>{AD.hp=+sl.value;hv.textContent=AD.hp;S.max=S.hp=AD.hp};hp.append(sl,hv);
 c.append(cb,h,rowOf(mk('God: '+(AD.god?'açık':'kapalı'),()=>{AD.god=!AD.god;drawAM()},AD.god),mk('Uçuş (Ctrl+Space): '+(window.__fly?'açık':'kapalı'),()=>{window.__fly=!window.__fly;S.vy=0;drawAM()},window.__fly),mk('Wallhack: '+(wh?'açık':'kapalı'),()=>{wh=!wh;drawAM()},wh),mk('Aimbot: '+(ab?'açık':'kapalı'),()=>{ab=!ab;drawAM()},ab),mk('Canı doldur',()=>{S.hp=S.max})),hp);
-const p=document.createElement('h3');p.textContent='Oyuncular (Ban / Gag / Slay)';c.append(p);
+const p=document.createElement('h3');p.textContent='Oyuncular (At / Ban / Slay)';c.append(p);
 const L=NET.on?Object.values(NET.others):[];if(!L.length){const t=document.createElement('p');t.textContent=NET.on?'Odada senden başka kimse yok.':'Çevrimiçi oyuncu yok.';c.append(t)}
-for(const f of L){const n=document.createElement('span');n.textContent=f.n||'?';n.style.minWidth='110px';c.append(rowOf(n,mk('At',()=>{kick(f,false);drawAM()}),mk('Ban',()=>{kick(f,true);drawAM()}),mk(gagged.has(f.net)?'Ungag':'Gag',()=>{const g=!gagged.has(f.net);g?gagged.add(f.net):gagged.delete(f.net);cmd(g?'gag':'ungag',f);drawAM()}),mk('Slay',()=>cmd('slay',f))))}
+for(const f of L){const n=document.createElement('span');n.textContent=f.n||'?';n.style.minWidth='110px';c.append(rowOf(n,mk('At',()=>{kick(f,false);drawAM()}),mk('Ban',()=>{kick(f,true);drawAM()}),mk('Slay',()=>cmd('slay',f))))}
 c.append(mk('Yenile',drawAM));am.append(c)}
 const toggleAM=()=>{if(am.style.display=='block'){am.style.display='none';typeof setPause=='function'&&setPause(false)}else{document.exitPointerLock();drawAM();am.style.display='block'}};
 addEventListener('keydown',e=>{const tg=(e.target&&e.target.tagName)||'';if(tg=='INPUT'||tg=='SELECT'||!run)return;
 if(admin&&e.code=='Space'&&e.ctrlKey){e.preventDefault();e.stopImmediatePropagation();window.__fly=!window.__fly;S.vy=0;say('Uçuş '+(window.__fly?'açık (Space yukarı, C aşağı)':'kapalı'),3)}
-else if(admin&&e.code=='KeyM'&&!e.ctrlKey&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();toggleAM()}
-else if(e.code=='KeyY'&&!e.ctrlKey&&!e.repeat&&NET.on&&am.style.display!='block'&&ci.style.display=='none'){e.preventDefault();e.stopImmediatePropagation();ci.style.display='block';ci.focus()}},true);
+else if(admin&&e.code=='KeyM'&&!e.ctrlKey&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();toggleAM()}},true);
 /* ---- sunucu tarayıcısı (oda listesi) ---- */
 const RID='sonhat-lobby-r4',rooms=new Map();let reg=null,rp=null;
 function claim(){if(reg)return;const p=reg=new Peer(RID);
