@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#070a12">
+<title>Bilişim Strike — Taktiksel FPS</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ OYUN TUVALLERİ ============ -->
+<canvas id="game"></canvas>
+<div id="vignette"></div>
+<div id="damage"></div>
+
+<!-- ============ GİRİŞ EKRANI ============ -->
+<div id="login" class="screen show">
+  <div class="login-card">
+    <img class="logo-img" src="assets/logo.png" alt="Bilişim Strike">
+    <h1 class="title">BİLİŞİM <span>STRIKE</span></h1>
+    <p class="tagline">Taktiksel ayar. Hassas ateş. Sadece tarayıcıda.</p>
+    <label class="field"><span>RÜTBE ADI</span><input id="nick" maxlength="14" placeholder="Kod adın" autocomplete="off"></label>
+    <button id="enter" class="btn primary big">OYUNA GİR</button>
+    <div class="saved"><span>Kayıtlı operatörler</span><select id="saved"></select></div>
+    <p class="hint">İpucu: İlk girişte rütbe adı yazman yeterli. İlerlemen tarayıcında saklanır.</p>
+  </div>
+</div>
+
+<!-- ============ ANA MENÜ ============ -->
+<div id="menu" class="screen">
+  <div class="menu-wrap">
+    <!-- SOL PANEL -->
+    <section class="panel left">
+      <img class="logo-img small" src="assets/logo.png" alt="">
+      <h1 class="title">BİLİŞİM <span>STRIKE</span></h1>
+
+      <div class="operator">
+        <div id="banner" class="banner">OPERATÖR</div>
+        <div class="xp-track"><i id="xpbar"></i></div>
+        <div class="op-stats"><span id="lvl">SV 1</span><span id="best">En iyi: —</span></div>
+      </div>
+
+      <div class="field"><span>OYUN MODU</span><div id="modes" class="chip-row"></div></div>
+      <div class="field"><span>TAKIM</span><div id="teams" class="chip-row">
+        <button data-team="0" class="chip on">CT · Savunma</button>
+        <button data-team="1" class="chip">T · Saldırı</button>
+      </div></div>
+      <div class="field" id="sizeField"><span>MAÇ BOYUTU</span><div id="sizes" class="chip-row">
+        <button data-size="2" class="chip">2v2</button>
+        <button data-size="3" class="chip">3v3</button>
+        <button data-size="5" class="chip on">5v5</button>
+      </div></div>
+
+      <button id="play" class="btn primary huge">▶&nbsp; OYUNA BAŞLA</button>
+      <div class="menu-links">
+        <button data-modal="arsenal" class="btn ghost">⌁&nbsp; ARSENAL</button>
+        <button data-modal="online" class="btn ghost">◈&nbsp; ÇOKLU OYUNCU</button>
+        <button data-modal="settings" class="btn ghost">⚙&nbsp; AYARLAR</button>
+      </div>
+      <button id="switchUser" class="btn text">operatör değiştir</button>
+      <p class="controls-hint">WASD hareket · Shift koşu · Space zıplama · C eğilme · Sol tık ateş · Sağ tık nişan · R yeniden doldur · G bomba · E kur/çöz · 1/2/3 silah · P duraklat</p>
+    </section>
+
+    <!-- SAĞ PANEL : ÖNİZLEME -->
+    <section class="panel right">
+      <div class="tabs" id="tabs">
+        <button data-tab="maps" class="on">HARİTALAR</button>
+        <button data-tab="guns">SİLAHLAR</button>
+        <button data-tab="skins">KAPLEMILAR</button>
+        <button data-tab="heroes">OPERATÖRLER</button>
+      </div>
+      <div class="preview">
+        <canvas id="preview"></canvas>
+        <div class="preview-info">
+          <strong id="pvName">—</strong>
+          <span id="pvDesc">—</span>
+        </div>
+      </div>
+      <div id="cards" class="cards"></div>
+    </section>
+  </div>
+  <div class="menu-foot">Bilişim Strike · Tarayıcıda çalışan taktiksel FPS · <span id="fpsMenu">— FPS</span></div>
+</div>
+
+<!-- ============ ARSENAL ============ -->
+<div id="arsenal" class="modal">
+  <div class="modal-card wide">
+    <button class="close" data-close>×</button>
+    <h2>ARSENAL</h2>
+    <p class="modal-sub">Silah, kaplama ve operatör seç. Kilitli eşyalar seviye kazanınca açılır.</p>
+    <div id="arsenalBody"></div>
+  </div>
+</div>
+
+<!-- ============ ÇOKLU OYUNCU ============ -->
+<div id="online" class="modal">
+  <div class="modal-card">
+    <button class="close" data-close>×</button>
+    <h2>ÇOKLU OYUNCU</h2>
+    <p class="modal-sub">Oda kur, kodu arkadaşına ver; ya da bir oda koduna katıl. (PeerJS gerekir)</p>
+    <div class="onl-row"><button id="hostRoom" class="btn primary">ODA KUR</button><span id="roomCode" class="code">—</span></div>
+    <div class="onl-row"><input id="joinCode" maxlength="2" placeholder="Oda kodu (2 hane)"><button id="joinRoom" class="btn">KATIL</button></div>
+    <div id="roomList" class="room-list"></div>
+    <button id="scanRooms" class="btn ghost">ODALARI TARA</button>
+    <button id="leaveRoom" class="btn ghost">ODADAN AYRIL</button>
+    <div id="netStatus" class="net-status">Bağlantı yok</div>
+  </div>
+</div>
+
+<!-- ============ AYARLAR ============ -->
+<div id="settings" class="modal">
+  <div class="modal-card">
+    <button class="close" data-close>×</button>
+    <h2>AYARLAR</h2>
+    <label class="set"><span>Fare hassasiyeti</span><input id="setSens" type="range" min="0.2" max="3" step="0.05"></label>
+    <label class="set"><span>Görüş açısı (FOV)</span><input id="setFov" type="range" min="60" max="105" step="1"></label>
+    <label class="set"><span>Efekt sesi</span><input id="setSfx" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set"><span>Müzik sesi</span><input id="setMus" type="range" min="0" max="1" step="0.05"></label>
+    <label class="set"><span>Nişangah rengi</span><input id="setCross" type="color"></label>
+    <label class="set"><span>Grafik kalitesi</span><select id="setQual"><option value="0">Düşük · en akıcı</option><option value="1">Orta</option><option value="2">Yüksek</option></select></label>
+    <label class="set"><span>Kare hızı sınırı</span><select id="setHz"><option value="0">Sınırsız</option><option value="30">30 FPS</option><option value="45">45 FPS</option><option value="60">60 FPS</option><option value="120">120 FPS</option></select></label>
+    <label class="set"><span>Gölgeler</span><input id="setShadow" type="checkbox"></label>
+    <div class="music-box">
+      <strong>MÜZİK</strong>
+      <div class="row"><button id="musPrev" class="btn">◀</button><button id="musPlay" class="btn">▶</button><button id="musNext" class="btn">▶|</button><label class="btn file">ŞARKI EKLE<input id="musicFile" type="file" accept="audio/*" multiple hidden></label><button id="musClear" class="btn ghost">Temizle</button></div>
+      <span id="musInfo">Şarkı yok</span>
+    </div>
+    <button id="advanced" class="btn text">gelişmiş seçenekler ▸</button>
+  </div>
+</div>
+
+<!-- ============ GİZLİ ADMIN ============ -->
+<div id="admin" class="modal">
+  <div class="modal-card wide">
+    <button class="close" data-close>×</button>
+    <h2>YÖNETİM KONSOLU</h2>
+    <div id="adminLogin">
+      <label class="set"><span>Kullanıcı</span><input id="adminUser" autocomplete="off"></label>
+      <label class="set"><span>Parola</span><input id="adminPass" type="password" autocomplete="off"></label>
+      <button id="adminGo" class="btn primary">DOĞRULA</button>
+      <span id="adminErr" class="err"></span>
+      <p class="hint">Erişim F8 ile de açılır. Kimlik bilgileri kaynak kodunda düz metin olarak bulunmaz.</p>
+    </div>
+    <div id="adminPanel" hidden>
+      <div class="admin-grid">
+        <label class="set"><span>Can</span><input id="adHp" type="range" min="1" max="5000" step="1"><b id="adHpV"></b></label>
+        <label class="set"><span>Ölümsüzlük</span><input id="adGod" type="checkbox"></label>
+        <label class="set"><span>Hız çarpanı</span><input id="adSpd" type="range" min="0.5" max="3" step="0.1"><b id="adSpdV"></b></label>
+        <label class="set"><span>Hasar çarpanı</span><input id="adDmg" type="range" min="1" max="20" step="1"><b id="adDmgV"></b></label>
+        <label class="set"><span>Duvar görüşü (V)</span><input id="adWh" type="checkbox"></label>
+        <label class="set"><span>Otomatik nişan (B)</span><input id="adAb" type="checkbox"></label>
+        <label class="set"><span>Rütbe adı</span><input id="adName" maxlength="14"></label>
+        <button id="adNameGo" class="btn">UYGULA</button>
+      </div>
+      <h3>OYUNcular</h3>
+      <div id="adminPlayers" class="admin-players">Çevrimiçi oyuncu yok.</div>
+      <button id="adminOut" class="btn ghost">ÇIKIŞ YAP</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ HUD ============ -->
+<div id="hud">
+  <div id="scope"></div>
+  <canvas id="radar" width="180" height="180"></canvas>
+  <div id="topLeft"></div>
+  <div id="topRight"></div>
+  <div id="bottomLeft">
+    <div class="hp-row"><span id="hpText">100</span><span id="armorText">100</span></div>
+    <div class="bar hp"><i id="hpBar"></i></div>
+    <div class="bar ar"><i id="arBar"></i></div>
+    <div class="bar st"><i id="stBar"></i></div>
+  </div>
+  <div id="bottomRight"></div>
+  <div id="cross"></div>
+  <div id="hitmark"></div>
+  <div id="bannerMsg"></div>
+  <div id="killFeed"></div>
+  <div id="roundBar"></div>
+  <div id="mobileControls"></div>
+</div>
+
+<!-- ============ DURAKLATMA ============ -->
+<div id="pause">
+  <div class="pause-card">
+    <img class="logo-img tiny" src="assets/logo.png" alt="">
+    <h2>DURAKLATILDI</h2>
+    <button id="resume" class="btn primary big">DEVAM ET</button>
+    <button id="pauseSettings" class="btn">AYARLAR</button>
+    <button id="pauseAdmin" class="btn">YÖNETİM (F8)</button>
+    <button id="toMenu" class="btn ghost">ANA MENÜ</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/preview.js"></script>
+<script src="js/game.js"></script>
+<script src="js/bomb.js"></script>
+<script src="js/net.js"></script>
+<script src="js/admin.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
