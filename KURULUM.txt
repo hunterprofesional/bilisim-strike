@@ -1,0 +1,35 @@
+# Bilişim Strike – Vercel admin girişini sunucu tarafına taşıma
+
+## Neler değişti?
+- Admin kullanıcı adı/şifresi HTML içinden çıkarıldı.
+- Admin girişi `/api/admin-login` Vercel Function adresine soruluyor.
+- Gerçek bilgiler Vercel Environment Variables içinde tutuluyor.
+
+## GitHub'a yükleme
+1. Bu ZIP'i bilgisayarında çıkar.
+2. İçindeki `index.html` dosyasını sitenin ana HTML dosyasının yerine koy.
+3. `api` klasörünü de aynı seviyede, yani `index.html` ile yan yana yükle.
+4. GitHub'a commit/push yap ve Vercel deployment'ın tamamlanmasını bekle.
+
+Proje yapısı şöyle olmalı:
+
+    index.html
+    api/
+      admin-login.js
+
+## Vercel'de gizli bilgileri ekleme
+Vercel → projen → Settings → Environment Variables bölümüne gir.
+Şu iki değişkeni ayrı ayrı ekle:
+
+- Name: `ADMIN_USERNAME`
+  Value: kendi belirleyeceğin admin kullanıcı adı
+- Name: `ADMIN_PASSWORD`
+  Value: uzun ve tahmin edilmesi zor, yeni bir şifre
+
+Production (istersen Preview ve Development) ortamlarını seçip kaydet.
+Ardından Deployments bölümünden yeni deployment başlat veya GitHub'a yeni commit gönder.
+
+## Önemli güvenlik notu
+Bu değişiklik giriş bilgilerini HTML kaynak kodundan çıkarır. Ancak oyundaki admin yetkilerinin bir kısmı hâlâ tarayıcıda çalışıyor. Bu nedenle kullanıcılar tarayıcı kodunu değiştirerek kendi ekranlarında admin özelliklerini taklit edebilir. Gerçek ve güvenilir ban/kick/gag gibi yetkiler için oyun sunucusunun bu işlemleri ayrıca doğrulaması gerekir.
+
+Önceden HTML içinde açıkça bulunan eski şifreyi artık kullanma; yeni bir şifre belirle.
